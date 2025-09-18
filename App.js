@@ -1,21 +1,36 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View, TextInput, Button} from 'react-native';
+import { StyleSheet, Text, View, TextInput, Button, Alert} from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
-import { useState } from 'react';
+import { useState,useEffect } from 'react';
+import * as Location from 'expo-location';
 
 export default function App() {
 
   const [address, setAddress] = useState('');
-  const [location, setLocation] = useState({
-    latitude: 60.200692,
-    longitude: 24.934302,
-  });
-  const [region, setRegion] = useState({
-    latitude: 60.200692,
-    longitude: 24.934302,
-    latitudeDelta: 0.0322,
-    longitudeDelta: 0.0221,
-  });
+  const [location, setLocation] = useState(null);
+  const [region, setRegion] = useState(null);
+
+
+  useEffect(() => {
+    (async () => {
+      let { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission denied', 'Location permission is required.');
+        return;
+      }
+
+      let pos = await Location.getCurrentPositionAsync({});
+      const { latitude, longitude } = pos.coords;
+
+      setLocation({ latitude, longitude });
+      setRegion({
+        latitude,
+        longitude,
+        latitudeDelta: 0.0322,
+        longitudeDelta: 0.0221,
+      });
+    })();
+  }, []);
 
   const findAddress = async () => {
     try {
@@ -44,15 +59,24 @@ export default function App() {
   }
   return (
     <View style={styles.container}>
-      <MapView style = {styles.map}
-      region = {region}>
-        <Marker coordinate={location} />
+       <MapView
+        style={styles.map}
+        region={
+          region || {
+            latitude: 60.200692,
+            longitude: 24.934302,
+            latitudeDelta: 0.0322,
+            longitudeDelta: 0.0221,
+          }
+        }
+      >
+        {location && <Marker coordinate={location} />}
       </MapView>
       <TextInput
-      style={styles.input}
-      placeholder="Type an address"
-      value={address}
-      onChangeText={setAddress}
+        style={styles.input}
+        placeholder="Type an address"
+        value={address}
+        onChangeText={setAddress}
       />
       <Button
       title="SHOW"
